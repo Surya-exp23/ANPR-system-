@@ -4,11 +4,7 @@ import numpy as np
 import easyocr
 
 # Initialize the OCR reader
-reader = easyocr.Reader(['en'], gpu=False)
-
-# ═══════════════════════════════════════════════════════════════════════════════
-#  CHARACTER MAPPING DICTIONARIES
-# ═══════════════════════════════════════════════════════════════════════════════
+reader = easyocr.Reader(['en'], gpu=True)
 
 # Indian plates — common OCR misreads
 dict_char_to_int = {
@@ -56,9 +52,7 @@ dict_int_to_char_us = {
     '5': 'S',
 }
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  VALID INDIAN STATE / UT CODES
-# ═══════════════════════════════════════════════════════════════════════════════
+
 INDIAN_STATE_CODES = {
     'AP', 'AR', 'AS', 'BR', 'CG', 'CH', 'DD', 'DL', 'GA', 'GJ',
     'HP', 'HR', 'JH', 'JK', 'KA', 'KL', 'LA', 'LD', 'MH', 'ML',
@@ -67,26 +61,17 @@ INDIAN_STATE_CODES = {
 }
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  INDIAN PLATE FORMAT
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def _is_letter_or_mappable(ch):
-    """Check if character is a letter or can be mapped to one."""
     return ch.isalpha() or ch in dict_int_to_char
 
 
 def _is_digit_or_mappable(ch):
-    """Check if character is a digit or can be mapped to one."""
     return ch.isdigit() or ch in dict_char_to_int
 
 
 def license_complies_format_indian(text):
-    """
-    Check if text complies with Indian plate format.
-    Supports 9-char (1-letter series) and 10-char (2-letter series).
-    Format: SS DD S/SS DDDD
-    """
+
     if len(text) not in (9, 10):
         return False
 
@@ -117,7 +102,6 @@ def license_complies_format_indian(text):
 
 
 def format_license_indian(text):
-    """Format Indian plate text by correcting OCR misreads at known positions."""
     result = ''
 
     if len(text) == 10:
@@ -179,16 +163,8 @@ def format_license_us(text):
     return result
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  MULTI-STRATEGY OCR PREPROCESSING
-# ═══════════════════════════════════════════════════════════════════════════════
-
 def _preprocess_variants(crop_bgr):
-    """
-    Generate multiple preprocessed versions of the plate crop to maximise
-    the chance that EasyOCR reads the text correctly.
-    Returns a list of grayscale images to feed to the OCR.
-    """
+
     variants = []
 
     gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
@@ -237,10 +213,6 @@ def _clean_ocr_text(raw_text):
 
 
 def _try_match(text):
-    """
-    Try to match text against Indian then US format.
-    Returns (formatted_text, format_type) or (None, None).
-    """
     # Indian format
     if license_complies_format_indian(text):
         formatted = format_license_indian(text)
@@ -255,9 +227,6 @@ def _try_match(text):
     return None, None
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  MAIN READ FUNCTION
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def read_license_plate(license_plate_crop_bgr):
     """
@@ -319,21 +288,10 @@ def read_license_plate(license_plate_crop_bgr):
     return None, None
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  VEHICLE MATCHING
-# ═══════════════════════════════════════════════════════════════════════════════
+#Vehcile matching
 
 def get_car(license_plate, vehicle_track_ids):
-    """
-    Retrieve the vehicle coordinates and ID based on the license plate coordinates.
 
-    Args:
-        license_plate (tuple): (x1, y1, x2, y2, score, class_id).
-        vehicle_track_ids (list): List of vehicle track IDs and their coordinates.
-
-    Returns:
-        tuple: (x1, y1, x2, y2, car_id) or (-1, -1, -1, -1, -1) if not found.
-    """
     x1, y1, x2, y2, score, class_id = license_plate
 
     foundIt = False
@@ -351,9 +309,6 @@ def get_car(license_plate, vehicle_track_ids):
     return -1, -1, -1, -1, -1
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  CSV WRITER (legacy — kept for compatibility)
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def write_csv(results, output_path):
     """

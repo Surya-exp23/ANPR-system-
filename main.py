@@ -9,7 +9,7 @@ import os
 from sort.sort import Sort
 from util import get_car, read_license_plate
 
-# ── Load Models ──────────────────────────────────────────────────────────────
+
 coco_model = YOLO('yolov8n.pt')
 license_plate_detector = YOLO('license_plate_detector.pt')
 vehicles = [2, 3, 5, 7]
@@ -18,11 +18,7 @@ CSV_PATH = './detected_plates.csv'
 
 
 def write_plates_csv(plates, output_path=CSV_PATH):
-    """Append unique plates to CSV with auto-incrementing serial number.
-    Creates the file with headers if it doesn't exist.
-    Skips plates that are already in the file."""
-
-    # Determine the actual output path (handle PermissionError)
+    
     actual_path = output_path
     
     # Read existing data to find last serial number and existing plates
@@ -32,7 +28,7 @@ def write_plates_csv(plates, output_path=CSV_PATH):
         try:
             with open(actual_path, 'r', newline='') as rf:
                 reader = csv.reader(rf)
-                header = next(reader, None)  # skip header
+                header = next(reader, None) 
                 for row in reader:
                     if len(row) >= 2:
                         try:
@@ -80,20 +76,9 @@ def write_plates_csv(plates, output_path=CSV_PATH):
     print(f"[INFO] Appended {len(new_plates)} new plate(s) to CSV (serial {last_serial + 1} to {last_serial + len(new_plates)}).")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  DETECTION PIPELINE
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def detect_plates_in_frame(frame, mot_tracker):
-    """Run vehicle + plate detection on a single frame.
 
-    Only draws GREEN bounding boxes around plates that are successfully read.
-    No red boxes are shown.
-
-    Returns:
-        detected: list of (car_id, plate_text, plate_score)
-        frame: annotated frame
-    """
     detected = []
 
     # detect vehicles
@@ -144,7 +129,6 @@ def detect_plates_in_frame(frame, mot_tracker):
 
 
 def resize_to_fit(frame, max_w, max_h):
-    """Resizes a frame to fit within max_w and max_h, maintaining aspect ratio."""
     h, w = frame.shape[:2]
     scale = min(max_w / w, max_h / h)
     if scale < 1.0:
@@ -154,12 +138,8 @@ def resize_to_fit(frame, max_w, max_h):
     return frame
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  MODE 1 : VIDEO UPLOAD
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def run_video_upload(root):
-    """Let user pick a video file, process all frames, save unique plates to CSV."""
     file_path = filedialog.askopenfilename(
         title="Select a Video File",
         filetypes=[("Video Files", "*.mp4 *.avi *.mkv *.mov *.wmv"), ("All Files", "*.*")]
@@ -173,9 +153,14 @@ def run_video_upload(root):
         return
 
     mot_tracker = Sort()
-    car_plates = {}       # car_id -> (plate_text, score)
-    fallback_plates = set()  # plates where car_id == -1
+    car_plates = {}       
+    fallback_plates = set()  
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+
+    
+    # ── Frame skip (uncomment to enable — processes every Nth frame for speed) ──
+    # PROCESS_EVERY_N = 3
 
     screen_width = root.winfo_screenwidth()
     screen_height = root.winfo_screenheight()
@@ -186,7 +171,8 @@ def run_video_upload(root):
     cv2.namedWindow(window_name, cv2.WINDOW_AUTOSIZE)
     window_moved = False
 
-    print(f"[INFO] Processing video: {file_path}  ({total_frames} frames)")
+    print(f"[INFO] Processing video: {file_path}  ({total_frames} frames, {fps:.0f} fps)")
+    # print(f"[INFO] Running detection every {PROCESS_EVERY_N} frames ({fps/PROCESS_EVERY_N:.0f} detections/sec)")
     frame_nmr = 0
     try:
         while True:
@@ -195,10 +181,12 @@ def run_video_upload(root):
                 break
 
             frame_nmr += 1
-
             # Resize to fit screen
             frame = resize_to_fit(frame, max_w, max_h)
 
+            # Run detection on every frame
+            # To enable frame skipping, uncomment PROCESS_EVERY_N above and use:
+            # if frame_nmr % PROCESS_EVERY_N == 0:
             detected, frame = detect_plates_in_frame(frame, mot_tracker)
 
             for car_id, plate_text, plate_score in detected:
@@ -212,7 +200,7 @@ def run_video_upload(root):
                         fallback_plates.add(plate_text)
                         print(f"[UNTRACKED] {plate_text}")
 
-            # Show progress
+            # Show progress on every frame (cheap operation)
             current_unique = {text for text, _ in car_plates.values()} | fallback_plates
             progress_text = f"Frame: {frame_nmr}/{total_frames} | Plates: {len(current_unique)}"
             cv2.putText(frame, progress_text, (10, 30),
@@ -240,12 +228,10 @@ def run_video_upload(root):
         messagebox.showinfo("Done", "No plates detected in the video.")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
 #  MODE 2 : PHOTO UPLOAD
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def run_photo_upload(root):
-    """Let user pick an image, detect plates, show annotated image, save to CSV."""
+    
     file_path = filedialog.askopenfilename(
         title="Select an Image File",
         filetypes=[("Image Files", "*.jpg *.jpeg *.png *.bmp *.webp"), ("All Files", "*.*")]
@@ -309,9 +295,6 @@ def run_photo_upload(root):
         messagebox.showinfo("Done", "No plates detected in the image.")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  GUI WINDOW
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def create_gui():
     root = tk.Tk()
@@ -333,7 +316,7 @@ def create_gui():
     # Title
     title_label = tk.Label(
         root,
-        text="\U0001F697  License Plate Detector",
+        text=" License Plate Detector",
         font=("Segoe UI", 18, "bold"),
         fg="#00e5ff",
         bg="#1e1e2f"
