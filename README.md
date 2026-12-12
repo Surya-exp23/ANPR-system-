@@ -1,10 +1,10 @@
-# 🚗 License Plate Detection System
+#  License Plate Detection System
 
 A Indian license plate detection and recognition system using YOLOv8 and EasyOCR.
 
 ## Features
-- **🎬 Video Upload** – Process a video file and extract all license plates
-- **🖼️ Photo Upload** – Detect plates from a single image
+- ** Video Upload** – Process a video file and extract all license plates
+- ** Photo Upload** – Detect plates from a single image
 
 All detected plates are saved to `detected_plates.csv` with serial numbers.
 
@@ -39,18 +39,6 @@ A GUI window will open with 3 options to choose from.
 
 ---
 
-## Project Structure
-```
-project intern/
-├── main.py                     # Main application with GUI
-├── util.py                     # OCR, format checking, CSV writing
-├── sort/
-│   └── sort.py                 # SORT tracker for vehicle tracking
-├── license_plate_detector.pt   # Custom YOLO model (plate detection)
-├── yolov8n.pt                  # YOLOv8 nano model (vehicle detection)
-├── requirements.txt            # Python dependencies
-└── detected_plates.csv         # Output file (generated after detection)
-```
 
 ## Output
 The CSV file contains:
