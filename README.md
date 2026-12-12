@@ -61,11 +61,4 @@ The CSV file contains:
 
 ---
 
-## Troubleshooting
-
-**OpenCV GUI error (`imshow not implemented`)**
-```bash
-pip uninstall opencv-python-headless
-pip install opencv-python
-```
 
